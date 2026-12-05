@@ -32,7 +32,8 @@ Kerjakan di folder `lab/starter`.
 └── lab/
     ├── README.md          <- panduan langkah demi langkah (mulai di sini)
     ├── starter/           <- tempat kalian bekerja (TODO 1-9)
-    └── solution/          <- jawaban lengkap; pakai sebagai cadangan kalau mentok
+    ├── solution/          <- jawaban lengkap; pakai sebagai cadangan kalau mentok
+    └── solution-clearml/  <- varian opsional: ClearML menggantikan MLflow
 ```
 
 ## Tugas

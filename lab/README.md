@@ -27,6 +27,7 @@ Folder:
 
 - `starter/` — yang kamu kerjakan (berisi `TODO 1` … `TODO 9`; setiap TODO yang belum diisi memberi pesan error yang jelas saat dipanggil, bukan diam-diam salah).
 - `solution/` — jawaban lengkap yang sudah diuji. Dipakai sebagai **cadangan**: kalau mentok, salin satu file dari sini lalu lanjut.
+- `solution-clearml/` — varian opsional: sama dengan `solution/` tetapi tracking + registry memakai **ClearML** (bukan MLflow). Lihat `solution-clearml/README.md`.
 
 ---
 

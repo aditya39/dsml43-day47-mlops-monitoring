@@ -1,0 +1,70 @@
+# docker-compose.yml — 3 service, 1 jaringan:
+#   api (FastAPI) <- prometheus (scrape /metrics) <- grafana (dashboard)
+# Tracking + registry TIDAK jalan di Docker: memakai ClearML hosted (app.clear.ml, akun community).
+# API mengambil model champion dari sana lewat kunci di file .env (lihat .env.example).
+# Port host bisa diganti lewat file .env. Semua port hanya dibuka di 127.0.0.1.
+name: day47-mlops-clearml
+
+x-clearml-env: &clearml-env
+  CLEARML_API_HOST: ${CLEARML_API_HOST:-https://api.clear.ml}
+  CLEARML_WEB_HOST: ${CLEARML_WEB_HOST:-https://app.clear.ml}
+  CLEARML_FILES_HOST: ${CLEARML_FILES_HOST:-https://files.clear.ml}
+  CLEARML_API_ACCESS_KEY: ${CLEARML_API_ACCESS_KEY:?isi CLEARML_API_ACCESS_KEY di file .env}
+  CLEARML_API_SECRET_KEY: ${CLEARML_API_SECRET_KEY:?isi CLEARML_API_SECRET_KEY di file .env}
+
+services:
+  api:
+    build: .
+    environment:
+      <<: *clearml-env
+      MODEL_NAME: harga-rumah
+      MODEL_ALIAS: champion
+      LOG_LEVEL: INFO
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    restart: unless-stopped          # healthcheck api ada di Dockerfile (sama seperti Day 46)
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro   # prometheus.yml + alerts.yml
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana:13.2.6
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"            # dashboard bisa dilihat tanpa login (read-only)
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+
+  # Cadangan kalau Python di laptop bermasalah: jalankan perintah lab DI DALAM container.
+  #   docker compose run --rm trainer python -m src.train
+  trainer:
+    build: .
+    profiles: ["tools"]
+    environment:
+      <<: *clearml-env
+      API_URL: http://api:8000
+    volumes:
+      - .:/app          # pakai kode & data dari folder ini
+
+volumes:
+  prometheus-data:
+  grafana-data:
